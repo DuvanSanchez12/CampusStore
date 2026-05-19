@@ -1,10 +1,27 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import AOS from 'aos'
+import 'aos/dist/aos.css'
 import './index.css'
 
 function App() {
   const [scrolled, setScrolled] = useState(false)
   const [email, setEmail] = useState('')
   const [enviado, setEnviado] = useState(false)
+  const [countersStart, setCountersStart] = useState(false)
+  const [titleText, setTitleText] = useState('')
+  
+  const statsRef = useRef(null)
+
+  useEffect(() => {
+    const fullText = "Automatiza las compras en la tienda escolar con tokens digitales"
+    let index = 0
+    const interval = setInterval(() => {
+      setTitleText(fullText.slice(0, index))
+      index++
+      if (index > fullText.length) clearInterval(interval)
+    }, 30)
+    return () => clearInterval(interval)
+  }, [])
 
   const handleSubmit = () => {
     setEnviado(true)
@@ -12,15 +29,67 @@ function App() {
   }
 
   useEffect(() => {
+    AOS.init({
+      duration: 1200,
+      once: true,
+      offset: 150
+    })
     const handleScroll = () => {
       setScrolled(window.scrollY > 50)
     }
+    
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting && !countersStart) {
+          setCountersStart(true)
+        }
+      })
+    }, { threshold: 0.5 })
+    
+    if (statsRef.current) observer.observe(statsRef.current)
+    
     window.addEventListener('scroll', handleScroll)
-    return () => window.removeEventListener('scroll', handleScroll)
+    return () => {
+      window.removeEventListener('scroll', handleScroll)
+      observer.disconnect()
+    }
   }, [])
+
+  const AnimatedNumber = ({ end, suffix = '' }) => {
+    const [count, setCount] = useState(0)
+    
+    useEffect(() => {
+      if (!countersStart) return
+      
+      let duration = 2000
+      let steps = 60
+      let stepTime = duration / steps
+      let current = 0
+      let increment = end / steps
+      
+      const timer = setInterval(() => {
+        current += increment
+        if (current >= end) {
+          setCount(end)
+          clearInterval(timer)
+        } else {
+          setCount(Math.floor(current))
+        }
+      }, stepTime)
+      
+      return () => clearInterval(timer)
+    }, [countersStart, end])
+    
+    return <span>{count}{suffix}</span>
+  }
 
   return (
     <>
+      <div className="bg-animation">
+        <div className="bg-shape bg-shape-1"></div>
+        <div className="bg-shape bg-shape-2"></div>
+        <div className="bg-shape bg-shape-3"></div>
+      </div>
       {/* Navigation */}
       <nav className={`navbar ${scrolled ? 'scrolled' : ''}`}>
         <a href="#" className="logo">
@@ -43,8 +112,12 @@ function App() {
           <div className="hero-badge">
             <span>🚀</span> La Nueva Forma de Comprar en la Escuela
           </div>
-          <h1 className="hero-title">
-            Automatiza las compras en la <span>tienda escolar</span> con tokens digitales
+          <h1 className="hero-title" id="hero-title">
+            {titleText.includes('tienda escolar') ? (
+              <>
+                {titleText.split('tienda escolar')[0]}<span>tienda escolar</span>{titleText.split('tienda escolar')[1]}
+              </>
+            ) : titleText}
           </h1>
           <p className="hero-description">
             CampusStore elimina las filas, el efectivo y el descontrol. 
@@ -82,7 +155,7 @@ function App() {
       </section>
 
       {/* Problema Section */}
-      <section className="problema" id="problema">
+      <section className="problema" id="problema" data-aos="fade-left">
         <div className="section-header">
           <span className="section-tag">El Problema</span>
           <h2 className="section-title">Las tiendas escolares operan sin tecnología</h2>
@@ -115,7 +188,7 @@ function App() {
       </section>
 
       {/* Cómo Funciona Section */}
-      <section className="como-funciona" id="como-funciona">
+      <section className="como-funciona" id="como-funciona" data-aos="fade-right">
         <div className="section-header">
           <span className="section-tag">Cómo Funciona</span>
           <h2 className="section-title">Un sistema simple y eficiente</h2>
@@ -155,29 +228,29 @@ function App() {
       </section>
 
       {/* Stats Section */}
-      <section className="stats">
+      <section className="stats" ref={statsRef}>
         <div className="stats-grid">
-          <div className="stat-item">
-            <span className="stat-number">100%</span>
+          <div className="stat-item" data-aos="zoom-in" data-aos-delay="100">
+            <span className="stat-number"><AnimatedNumber end={100} suffix="%" /></span>
             <span className="stat-label">Eliminación de efectivo</span>
           </div>
-          <div className="stat-item">
-            <span className="stat-number">3</span>
+          <div className="stat-item" data-aos="zoom-in" data-aos-delay="200">
+            <span className="stat-number"><AnimatedNumber end={3} /></span>
             <span className="stat-label">Actores beneficiados</span>
           </div>
-          <div className="stat-item">
-            <span className="stat-number">2</span>
+          <div className="stat-item" data-aos="zoom-in" data-aos-delay="300">
+            <span className="stat-number"><AnimatedNumber end={2} /></span>
             <span className="stat-label">Opciones de pago</span>
           </div>
-          <div className="stat-item">
-            <span className="stat-number">3+</span>
+          <div className="stat-item" data-aos="zoom-in" data-aos-delay="400">
+            <span className="stat-number"><AnimatedNumber end={3} />+</span>
             <span className="stat-label">Problemas resueltos</span>
           </div>
         </div>
       </section>
 
       {/* Features Section */}
-      <section className="features" id="features">
+      <section className="features" id="features" data-aos="fade-up">
         <div className="section-header">
           <span className="section-tag">Características</span>
           <h2 className="section-title">Todo lo que necesitas en una sola app</h2>
@@ -232,7 +305,7 @@ function App() {
       </section>
 
       {/* Roles Section */}
-      <section className="roles" id="roles">
+      <section className="roles" id="roles" data-aos="fade-up">
         <div className="section-header">
           <span className="section-tag">Usuarios</span>
           <h2 className="section-title">Tres roles, una plataforma</h2>
@@ -284,7 +357,7 @@ function App() {
       </section>
 
       {/* Benefits Section */}
-      <section className="benefits" id="benefits">
+      <section className="benefits" id="benefits" data-aos="fade-down">
         <div className="benefits-content">
           <div className="benefits-text">
             <span className="section-tag">Beneficios</span>
@@ -338,7 +411,7 @@ function App() {
       </section>
 
       {/* CTA Section */}
-      <section className="cta" id="contact">
+      <section className="cta" id="contact" data-aos="zoom-out-up">
         <div className="cta-content">
           <h2>¿Listo para transformar la tienda escolar?</h2>
           <p>
